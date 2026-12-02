@@ -28,3 +28,11 @@ test("implements the Omarchy overlay lifecycle and scoped host injection", () =>
   assert.doesNotMatch(qml, /\bFileView\s*\{/)
   assert.match(qml, /maxSearchOutputBytes:\s*262144/)
 })
+
+test("qualifies the palette singleton so Qt 6.12's QtQuick Color cannot shadow it", () => {
+  const qml = fs.readFileSync(path.join(root, "Fzf.qml"), "utf8")
+
+  assert.match(qml, /^import qs\.Commons as Commons$/m)
+  assert.match(qml, /Commons\.Color\.menu\./)
+  assert.doesNotMatch(qml, /(^|[^.\w])Color\./m)
+})
