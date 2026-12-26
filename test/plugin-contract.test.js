@@ -45,12 +45,3 @@ test("maps its surface through Omarchy's OverlayWindow", () => {
   assert.match(qml, /WlrLayershell\.namespace: "sgruendel-fzf"/)
   assert.doesNotMatch(qml, /\bPanelWindow\s*\{/)
 })
-
-test("lets only real pointer movement change the selection", () => {
-  const qml = fs.readFileSync(path.join(root, "Fzf.qml"), "utf8")
-
-  assert.match(qml, /^\s*PointerMoveGate \{$/m)
-  assert.match(qml, /if \(pointerGate\.moved\(rowMouse, mouse\)\) root\.selectedIndex = index/)
-  assert.match(qml, /onContentYChanged: pointerGate\.reset\(\)/)
-  assert.doesNotMatch(qml, /onContainsMouseChanged|onEntered/)
-})

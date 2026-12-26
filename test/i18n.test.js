@@ -25,7 +25,6 @@ test("names every standard XDG user directory", () => {
 })
 
 test("binds no hardcoded display text", () => {
-  assert.match(qml, /Commons\.Translations \{ id: strings; directory: Qt\.resolvedUrl\("i18n"\) \}/)
   assert.doesNotMatch(qml, /^\s*text: "/m)
   assert.doesNotMatch(qml, /action: "/)
 })

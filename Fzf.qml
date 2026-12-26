@@ -276,7 +276,12 @@ Item {
     Quickshell.execDetached(["xdg-open", fullPath])
   }
 
-  Commons.Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  // Translations expects a plain path: decode the URL so an install path with
+  // "#", "%" or a space still finds the catalogs.
+  Commons.Translations {
+    id: strings
+    directory: decodeURIComponent(String(Qt.resolvedUrl("i18n")))
+  }
 
   ListModel { id: resultModel }
 

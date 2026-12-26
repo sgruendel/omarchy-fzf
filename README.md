@@ -110,11 +110,15 @@ scoped `shell` and public `manifest` facades, calls `open(payloadJson)` when the
 overlay is summoned, and calls `close()` when it is hidden. The overlay is
 loaded on demand and reports its state through `opened`.
 
-Run the parser and search-pipeline tests with:
+Run the tests with:
 
 ```bash
 node --test
 ```
+
+The overlay behavior test loads `Fzf.qml` in Qt's offscreen `qmltestrunner`
+with stand-ins for the Quickshell and Omarchy modules (`test/qml/imports`). It
+is skipped when the Qt 6 test runner is not installed, except in CI.
 
 ## License
 
