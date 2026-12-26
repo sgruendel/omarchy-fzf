@@ -1,0 +1,4 @@
+module qs.Ui
+BorderSurface 1.0 BorderSurface.qml
+OverlayWindow 1.0 OverlayWindow.qml
+PointerMoveGate 1.0 PointerMoveGate.qml

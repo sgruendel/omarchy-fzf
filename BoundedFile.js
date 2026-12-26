@@ -35,7 +35,8 @@ var prepareDirectoryScript =
   "  [[ -d $directory ]] || exit 73\n" +
   "  chmod 700 -- \"$directory\" || exit 73\n" +
   "else\n" +
-  "  mkdir -m 700 -- \"$directory\" || exit 73\n" +
+  "  umask 077\n" +
+  "  mkdir -p -m 700 -- \"$directory\" || exit 73\n" +
   "fi\n" +
   "[[ -d $directory && ! -L $directory ]] || exit 73"
 

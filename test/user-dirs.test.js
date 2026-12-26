@@ -3,9 +3,8 @@ const assert = require("node:assert/strict")
 
 const UserDirs = require("../UserDirs.js")
 
-test("uses friendly names for standard and custom directory keys", () => {
-  assert.equal(UserDirs.displayName("DOWNLOAD"), "Downloads")
-  assert.equal(UserDirs.displayName("PUBLICSHARE"), "Public Share")
+test("derives a readable fallback name from a directory key", () => {
+  assert.equal(UserDirs.displayName("ARCHIVE"), "Archive")
   assert.equal(UserDirs.displayName("PROJECT_ARCHIVE"), "Project Archive")
 })
 
@@ -22,9 +21,9 @@ test("parses absolute and HOME-relative directories in file order", () => {
   ].join("\n")
 
   assert.deepEqual(UserDirs.parseUserDirs(raw, "/home/test"), [
-    { name: "Downloads", path: "/home/test/Downloads" },
-    { name: "Public Share", path: "/home/test/Public Share" },
-    { name: "Archive", path: "/srv/archive" }
+    { key: "DOWNLOAD", name: "Download", path: "/home/test/Downloads" },
+    { key: "PUBLICSHARE", name: "Publicshare", path: "/home/test/Public Share" },
+    { key: "ARCHIVE", name: "Archive", path: "/srv/archive" }
   ])
 })
 
@@ -38,7 +37,7 @@ test("skips home, relative, malformed, and duplicate directory entries", () => {
   ].join("\n")
 
   assert.deepEqual(UserDirs.parseUserDirs(raw, "/home/test"), [
-    { name: "Downloads", path: "/home/test/Downloads" }
+    { key: "DOWNLOAD", name: "Download", path: "/home/test/Downloads" }
   ])
 })
 
@@ -50,6 +49,6 @@ test("caps directory entries and rejects overlong paths", () => {
   ].join("\n")
 
   assert.deepEqual(UserDirs.parseUserDirs(raw, "/home/test", 1, 20), [
-    { name: "One", path: "/home/test/One" }
+    { key: "ONE", name: "One", path: "/home/test/One" }
   ])
 })

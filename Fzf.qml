@@ -24,7 +24,9 @@ Item {
   property int searchGen: 0
   property bool searching: false
   property string searchError: ""
-  property string dirsError: ""
+  property int searchExitCode: 0
+  // Catalog key rather than text, so a language switch re-renders the message.
+  property string dirsErrorKey: ""
   property bool dirsLoaded: false
   property bool lastFieldLoaded: false
   property string lastFieldPath: ""
@@ -76,7 +78,14 @@ Item {
     root.selectedIndex = 0
     root.searching = false
     root.searchError = ""
+    root.searchExitCode = 0
+    pointerGate.reset()
     resultModel.clear()
+  }
+
+  // Standard XDG directories are named by the catalog, custom ones by their key.
+  function directoryName(dir) {
+    return strings.t("dir." + dir.key.toLowerCase(), dir.name)
   }
 
   function open(payloadJson) {
@@ -112,15 +121,15 @@ Item {
     root.resetSearch(true)
     root.dirs = parsed
     root.dirsLoaded = true
-    root.dirsError = parsed.length === 0 ? "No searchable XDG user directories found" : ""
+    root.dirsErrorKey = parsed.length === 0 ? "dirs.empty" : ""
     root.focusPreferredField()
   }
 
-  function failUserDirs(reason) {
+  function failUserDirs(errorKey) {
     root.resetSearch(true)
     root.dirs = []
     root.dirsLoaded = true
-    root.dirsError = reason || ("Could not read " + root.userDirsPath)
+    root.dirsErrorKey = errorKey
   }
 
   function loadLastField(raw) {
@@ -179,6 +188,8 @@ Item {
     root.selectedIndex = 0
     root.searching = true
     root.searchError = ""
+    root.searchExitCode = 0
+    pointerGate.reset()
     resultModel.clear()
     debounce.restart()
   }
@@ -216,6 +227,8 @@ Item {
     if (gen !== root.searchGen) return
     root.searching = false
     root.searchError = ""
+    root.searchExitCode = 0
+    pointerGate.reset()
     resultModel.clear()
     var lines = String(raw || "").split("\0")
     for (var i = 0; i < lines.length && resultModel.count < root.maxResults; i++) {
@@ -240,12 +253,13 @@ Item {
 
     root.searching = false
     resultModel.clear()
-    var detail = String(stderrText || "").trim()
-    root.searchError = detail !== "" ? detail : "Search failed (exit " + exitCode + ")"
+    root.searchError = String(stderrText || "").trim()
+    root.searchExitCode = exitCode
   }
 
   function select(delta, wrap) {
     if (resultModel.count === 0) return
+    pointerGate.reset()
     if (wrap) {
       root.selectedIndex = (root.selectedIndex + delta + resultModel.count) % resultModel.count
     } else {
@@ -262,7 +276,21 @@ Item {
     Quickshell.execDetached(["xdg-open", fullPath])
   }
 
+  // Translations expects a plain path: decode the URL so an install path with
+  // "#", "%" or a space still finds the catalogs.
+  Commons.Translations {
+    id: strings
+    directory: decodeURIComponent(String(Qt.resolvedUrl("i18n")))
+  }
+
   ListModel { id: resultModel }
+
+  // Rows that appear or scroll under a resting pointer must not take the
+  // selection from the keyboard; only a real pointer move may.
+  PointerMoveGate {
+    id: pointerGate
+    referenceItem: card
+  }
 
   // Both readers cap regular-file input before it reaches the collectors.
   Process {
@@ -271,8 +299,8 @@ Item {
     stdout: StdioCollector { id: userDirsStdout; waitForEnd: true }
     onExited: function(exitCode) {
       if (exitCode === 0) root.loadUserDirs(userDirsStdout.text)
-      else if (exitCode === 65) root.failUserDirs("XDG user directories file is too large")
-      else root.failUserDirs()
+      else if (exitCode === 65) root.failUserDirs("dirs.tooLarge")
+      else root.failUserDirs("dirs.unreadable")
     }
   }
 
@@ -347,15 +375,10 @@ Item {
     }
   }
 
-  PanelWindow {
+  OverlayWindow {
     id: panel
-    visible: root.opened
-    anchors { top: true; bottom: true; left: true; right: true }
-    color: "transparent"
+    shown: root.opened
     WlrLayershell.namespace: "sgruendel-fzf"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    exclusionMode: ExclusionMode.Ignore
 
     Rectangle {
       anchors.fill: parent
@@ -422,7 +445,7 @@ Item {
                 anchors.leftMargin: Style.spacing.controlPaddingX
                 anchors.verticalCenter: parent.verticalCenter
                 width: Style.space(110)
-                text: fieldRow.modelData.name
+                text: root.directoryName(fieldRow.modelData)
                 textFormat: Text.PlainText
                 color: root.foreground
                 opacity: input.activeFocus || input.text !== "" ? 1 : 0.58
@@ -480,7 +503,7 @@ Item {
                 Text {
                   anchors.fill: parent
                   visible: input.text === ""
-                  text: "Search " + fieldRow.modelData.name + "…"
+                  text: strings.t("search.placeholder").arg(root.directoryName(fieldRow.modelData))
                   textFormat: Text.PlainText
                   color: root.foreground
                   opacity: 0.38
@@ -497,7 +520,9 @@ Item {
             visible: root.dirs.length === 0
             width: parent.width
             height: visible ? root.fieldHeight : 0
-            text: root.dirsError || "No searchable XDG user directories found"
+            text: root.dirsErrorKey === "dirs.unreadable"
+              ? strings.t("dirs.unreadable").arg(root.userDirsPath)
+              : strings.t(root.dirsErrorKey || "dirs.empty")
             textFormat: Text.PlainText
             color: root.foreground
             opacity: 0.7
@@ -524,6 +549,7 @@ Item {
             model: resultModel
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            onContentYChanged: pointerGate.reset()
 
             delegate: Rectangle {
               required property int index
@@ -551,10 +577,13 @@ Item {
               }
 
               MouseArea {
+                id: rowMouse
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onContainsMouseChanged: if (containsMouse) root.selectedIndex = index
+                onPositionChanged: function(mouse) {
+                  if (pointerGate.moved(rowMouse, mouse)) root.selectedIndex = index
+                }
                 onClicked: {
                   root.selectedIndex = index
                   root.activateIndex(index)
@@ -567,7 +596,12 @@ Item {
             anchors.centerIn: parent
             width: parent.width - Style.spacing.controlPaddingX * 2
             visible: root.activeIndex !== -1 && resultModel.count === 0
-            text: root.searching ? "Searching…" : (root.searchError || "No matches")
+            text: {
+              if (root.searching) return strings.t("search.running")
+              if (root.searchError !== "") return root.searchError
+              if (root.searchExitCode !== 0) return strings.t("search.failed").arg(root.searchExitCode)
+              return strings.t("search.noMatches")
+            }
             textFormat: Text.PlainText
             color: root.foreground
             opacity: 0.7
@@ -597,18 +631,20 @@ Item {
           Row {
             anchors.centerIn: parent
             spacing: Style.space(12)
+            // Translated hints can be longer than the card is wide.
+            scale: Math.min(1, parent.width / Math.max(1, implicitWidth))
 
             Repeater {
               model: root.activeIndex === -1
                 ? [
-                    { keys: "Tab ⇧Tab", action: "Directory" },
-                    { keys: "Esc", action: "Close" }
+                    { keys: "Tab ⇧Tab", action: strings.t("hint.directory") },
+                    { keys: "Esc", action: strings.t("hint.close") }
                   ]
                 : [
-                    { keys: "↑ ↓  C-j C-k", action: "Navigate" },
-                    { keys: "PgUp PgDn  C-u C-d", action: "Page" },
-                    { keys: "Enter", action: "Open" },
-                    { keys: "Esc", action: "Clear" }
+                    { keys: "↑ ↓  C-j C-k", action: strings.t("hint.navigate") },
+                    { keys: "PgUp PgDn  C-u C-d", action: strings.t("hint.page") },
+                    { keys: "Enter", action: strings.t("hint.open") },
+                    { keys: "Esc", action: strings.t("hint.clear") }
                   ]
 
               delegate: Row {

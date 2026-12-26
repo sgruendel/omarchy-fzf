@@ -27,7 +27,7 @@ Review fuzzy-ranked file results without leaving the keyboard:
 
 ## Requirements
 
-- Omarchy 4.0.4+ with the Quickshell plugin API
+- Omarchy 4.5+
 - [`fzf`](https://github.com/junegunn/fzf)
 - [`fd`](https://github.com/sharkdp/fd)
 - `xdg-open`
@@ -57,7 +57,15 @@ omarchy-shell shell toggle sgruendel.fzf
 To bind it to a key, add a line like this to `~/.config/hypr/bindings.lua`:
 
 ```lua
-o.bind("XF86Search", nil, "omarchy-shell shell toggle sgruendel.fzf")
+o.bind("XF86Search", "Find files", { panel = "sgruendel.fzf" })
+```
+
+Hyprland fades the overlay in, while Omarchy's own overlays appear at once. To
+match them, add this rule to a file in your Hyprland config, for example
+`~/.config/hypr/looknfeel.lua`:
+
+```lua
+hl.layer_rule({ match = { namespace = "sgruendel-fzf" }, no_anim = true, animation = "none" })
 ```
 
 ## Controls
@@ -87,6 +95,14 @@ files are included except `.git`; fd also respects your `.gitignore`. Input
 files and search output are byte-limited before entering QML collectors; the
 UI additionally caps directory entries, path lengths, and result count.
 
+## Translations
+
+The overlay follows the language picked under Setup > Region > Language. Its
+strings live in `i18n/en.json`; to add a language, copy that file to
+`i18n/<code>.json` (for example `da.json` or `pt-BR.json`) and translate the
+values. Missing strings fall back to English. Error details reported by the
+search command itself stay in English.
+
 ## Development
 
 The plugin uses the standard third-party overlay lifecycle: Omarchy injects the
@@ -94,11 +110,15 @@ scoped `shell` and public `manifest` facades, calls `open(payloadJson)` when the
 overlay is summoned, and calls `close()` when it is hidden. The overlay is
 loaded on demand and reports its state through `opened`.
 
-Run the parser and search-pipeline tests with:
+Run the tests with:
 
 ```bash
 node --test
 ```
+
+The overlay behavior test loads `Fzf.qml` in Qt's offscreen `qmltestrunner`
+with stand-ins for the Quickshell and Omarchy modules (`test/qml/imports`). It
+is skipped when the Qt 6 test runner is not installed, except in CI.
 
 ## License
 
