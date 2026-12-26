@@ -1,0 +1,23 @@
+{
+  "dir.desktop": "Desktop",
+  "dir.download": "Downloads",
+  "dir.templates": "Templates",
+  "dir.publicshare": "Public Share",
+  "dir.documents": "Documents",
+  "dir.music": "Music",
+  "dir.pictures": "Pictures",
+  "dir.videos": "Videos",
+  "search.placeholder": "Search %1…",
+  "search.running": "Searching…",
+  "search.noMatches": "No matches",
+  "search.failed": "Search failed (exit %1)",
+  "dirs.empty": "No searchable XDG user directories found",
+  "dirs.tooLarge": "XDG user directories file is too large",
+  "dirs.unreadable": "Could not read %1",
+  "hint.directory": "Directory",
+  "hint.close": "Close",
+  "hint.navigate": "Navigate",
+  "hint.page": "Page",
+  "hint.open": "Open",
+  "hint.clear": "Clear"
+}

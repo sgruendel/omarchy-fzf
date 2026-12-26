@@ -59,6 +59,18 @@ test("atomic writes replace the state path instead of following a symlink", t =>
   assert.equal(fs.readFileSync(state, "utf8"), "private state\n")
 })
 
+test("creates missing parents of the state directory privately", t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "omarchy-fzf-file-"))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  const parent = path.join(root, "missing")
+  const directory = path.join(parent, "state")
+
+  const created = run(BoundedFile.prepareDirectoryCommand(directory))
+  assert.equal(created.status, 0, created.stderr.toString())
+  assert.equal(fs.statSync(parent).mode & 0o777, 0o700)
+  assert.equal(fs.statSync(directory).mode & 0o777, 0o700)
+})
+
 test("prepares a private state directory but rejects a directory symlink", t => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "omarchy-fzf-file-"))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))

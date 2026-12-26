@@ -36,3 +36,21 @@ test("qualifies the palette singleton so Qt 6.12's QtQuick Color cannot shadow i
   assert.match(qml, /Commons\.Color\.menu\./)
   assert.doesNotMatch(qml, /(^|[^.\w])Color\./m)
 })
+
+test("maps its surface through Omarchy's OverlayWindow", () => {
+  const qml = fs.readFileSync(path.join(root, "Fzf.qml"), "utf8")
+
+  assert.match(qml, /^\s*OverlayWindow \{$/m)
+  assert.match(qml, /^\s*shown: root\.opened$/m)
+  assert.match(qml, /WlrLayershell\.namespace: "sgruendel-fzf"/)
+  assert.doesNotMatch(qml, /\bPanelWindow\s*\{/)
+})
+
+test("lets only real pointer movement change the selection", () => {
+  const qml = fs.readFileSync(path.join(root, "Fzf.qml"), "utf8")
+
+  assert.match(qml, /^\s*PointerMoveGate \{$/m)
+  assert.match(qml, /if \(pointerGate\.moved\(rowMouse, mouse\)\) root\.selectedIndex = index/)
+  assert.match(qml, /onContentYChanged: pointerGate\.reset\(\)/)
+  assert.doesNotMatch(qml, /onContainsMouseChanged|onEntered/)
+})

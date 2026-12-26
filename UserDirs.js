@@ -7,21 +7,10 @@
 // search scope (they would dwarf every other directory), so they are
 // filtered out here.
 
+// Fallback label for a directory the i18n catalog does not name. The standard
+// XDG directories are labelled by their "dir.<key>" catalog entries.
 function displayName(key) {
-  var raw = String(key || "").toUpperCase()
-  var known = {
-    DESKTOP: "Desktop",
-    DOWNLOAD: "Downloads",
-    TEMPLATES: "Templates",
-    PUBLICSHARE: "Public Share",
-    DOCUMENTS: "Documents",
-    MUSIC: "Music",
-    PICTURES: "Pictures",
-    VIDEOS: "Videos"
-  }
-  if (known[raw]) return known[raw]
-
-  var words = raw.toLowerCase().split("_")
+  var words = String(key || "").toLowerCase().split("_")
   for (var i = 0; i < words.length; i++) {
     if (words[i]) words[i] = words[i].charAt(0).toUpperCase() + words[i].slice(1)
   }
@@ -52,7 +41,7 @@ function isHome(path, home) {
   return p === h || p === h + "/"
 }
 
-// Returns [{ name, path }] for every XDG_*_DIR entry that does not point
+// Returns [{ key, name, path }] for every XDG_*_DIR entry that does not point
 // at the home directory itself. Order follows the file.
 function parseUserDirs(raw, home, maxEntries, maxPathLength) {
   var out = []
@@ -69,7 +58,7 @@ function parseUserDirs(raw, home, maxEntries, maxPathLength) {
     if (!path || path.length > pathLimit || path.charAt(0) !== "/" || isHome(path, home)) continue
     if (seenPaths.indexOf(path) !== -1) continue
     seenPaths.push(path)
-    out.push({ name: displayName(match[1]), path: path })
+    out.push({ key: match[1], name: displayName(match[1]), path: path })
   }
   return out
 }
